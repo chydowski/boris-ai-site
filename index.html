@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Борис — AI-сотрудник</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0b0b1a;--bg2:#12122a;--bg3:#1a1a35;
+  --gold:#f0b90b;--gold2:#ffd700;
+  --blue:#4361ee;--purple:#6c63ff;
+  --green:#2ecc71;--orange:#f39c12;--red:#e74c3c;
+  --text:#e8e8f0;--text2:#8888a0;
+  --card:rgba(255,255,255,0.04);--border:rgba(255,255,255,0.08);
+}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;overflow-x:hidden}
+a{color:var(--gold);text-decoration:none}
+
+/* Animations */
+@keyframes gradientShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+@keyframes slideUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes typing{from{width:0}to{width:100%}}
+@keyframes blink{50%{border-color:transparent}}
+@keyframes scaleIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+
+.reveal{opacity:0;transform:translateY(40px);transition:all .8s cubic-bezier(.25,.46,.45,.94)}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.reveal-delay-1{transition-delay:.1s}
+.reveal-delay-2{transition-delay:.2s}
+.reveal-delay-3{transition-delay:.3s}
+.reveal-delay-4{transition-delay:.4s}
+.reveal-delay-5{transition-delay:.5s}
+
+/* Navigation */
+nav{position:fixed;top:0;width:100%;z-index:1000;padding:16px 40px;display:flex;align-items:center;justify-content:space-between;transition:all .3s;backdrop-filter:blur(20px);background:rgba(11,11,26,.8)}
+nav.scrolled{background:rgba(11,11,26,.95);box-shadow:0 2px 20px rgba(0,0,0,.3)}
+.nav-logo{font-size:24px;font-weight:800;background:linear-gradient(135deg,var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nav-links{display:flex;gap:24px;list-style:none}
+.nav-links a{color:var(--text2);font-size:14px;transition:color .3s;font-weight:500}
+.nav-links a:hover{color:var(--gold)}
+.nav-toggle{display:none;flex-direction:column;gap:5px;cursor:pointer;background:none;border:none}
+.nav-toggle span{width:24px;height:2px;background:var(--text);transition:all .3s}
+
+/* Hero */
+.hero{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;position:relative;overflow:hidden;padding:120px 20px 80px}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 50%,rgba(67,97,238,.15),transparent 60%),radial-gradient(ellipse at 70% 50%,rgba(240,185,11,.1),transparent 60%);pointer-events:none}
+.hero-content{position:relative;z-index:2;max-width:800px}
+.hero-badge{display:inline-block;padding:8px 20px;border:1px solid var(--gold);border-radius:50px;font-size:13px;color:var(--gold);margin-bottom:24px;animation:fadeIn 1s ease}
+.hero h1{font-size:clamp(40px,8vw,80px);font-weight:800;line-height:1.1;margin-bottom:16px;background:linear-gradient(135deg,#fff,var(--gold),#fff);background-size:200% 200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:gradientShift 4s ease infinite}
+.hero p{font-size:clamp(16px,2.5vw,22px);color:var(--text2);max-width:600px;margin:0 auto 40px;animation:slideUp 1s ease .3s both}
+.hero-stats{display:flex;gap:40px;justify-content:center;flex-wrap:wrap;animation:slideUp 1s ease .5s both}
+.stat{text-align:center}
+.stat-num{font-size:36px;font-weight:800;color:var(--gold)}
+.stat-label{font-size:13px;color:var(--text2);margin-top:4px}
+.hero-particles{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.particle{position:absolute;width:4px;height:4px;background:var(--gold);border-radius:50%;opacity:.3;animation:float 3s ease-in-out infinite}
+
+/* Sections */
+section{padding:100px 20px}
+.container{max-width:1200px;margin:0 auto}
+.section-badge{display:inline-block;padding:6px 16px;background:rgba(240,185,11,.1);border:1px solid rgba(240,185,11,.3);border-radius:50px;font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:2px;margin-bottom:16px}
+.section-title{font-size:clamp(28px,5vw,48px);font-weight:800;margin-bottom:16px}
+.section-title span{background:linear-gradient(135deg,var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.section-desc{color:var(--text2);font-size:18px;max-width:600px;margin-bottom:50px}
+
+/* How it works */
+.flow{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:40px 0}
+.flow-step{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px 20px;text-align:center;width:180px;transition:all .4s}
+.flow-step:hover{transform:translateY(-8px);border-color:var(--gold);box-shadow:0 8px 30px rgba(240,185,11,.1)}
+.flow-icon{font-size:32px;margin-bottom:12px}
+.flow-label{font-size:14px;font-weight:600}
+.flow-arrow{font-size:24px;color:var(--gold);animation:pulse 2s infinite}
+@media(max-width:768px){.flow-arrow{transform:rotate(90deg)}.flow{flex-direction:column}}
+
+/* Capabilities Grid */
+.cap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+.cap-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:32px;transition:all .4s;position:relative;overflow:hidden}
+.cap-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--gold),var(--blue));transform:scaleX(0);transition:transform .4s;transform-origin:left}
+.cap-card:hover::before{transform:scaleX(1)}
+.cap-card:hover{transform:translateY(-5px);border-color:rgba(240,185,11,.3);box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.cap-icon{font-size:36px;margin-bottom:16px}
+.cap-card h3{font-size:18px;margin-bottom:8px;font-weight:700}
+.cap-card p{color:var(--text2);font-size:14px;line-height:1.6}
+
+/* Architecture */
+.arch-flow{display:flex;align-items:stretch;gap:0;justify-content:center;flex-wrap:wrap;margin:40px 0}
+.arch-node{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;text-align:center;flex:1;min-width:160px;max-width:220px;transition:all .4s}
+.arch-node:hover{border-color:var(--gold);transform:scale(1.05)}
+.arch-node .icon{font-size:28px;margin-bottom:8px}
+.arch-node h4{font-size:14px;margin-bottom:4px}
+.arch-node p{font-size:12px;color:var(--text2)}
+.arch-connector{display:flex;align-items:center;color:var(--gold);font-size:20px;padding:0 4px;animation:pulse 2s infinite}
+.arch-memory{margin-top:30px;display:flex;gap:24px;justify-content:center;flex-wrap:wrap}
+.arch-mem-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;flex:1;min-width:250px;max-width:400px;text-align:center;transition:all .4s}
+.arch-mem-card:hover{border-color:var(--gold)}
+.arch-mem-card .icon{font-size:28px;margin-bottom:8px}
+.arch-mem-card h4{margin-bottom:8px}
+.arch-mem-card p{font-size:13px;color:var(--text2)}
+.mem-current{border-color:var(--green) !important;box-shadow:0 0 20px rgba(46,204,113,.1)}
+.mem-future{border-color:var(--orange) !important;box-shadow:0 0 20px rgba(243,156,18,.1)}
+
+/* MCP */
+.mcp-section{background:var(--bg2)}
+.mcp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:24px}
+.mcp-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center;transition:all .4s}
+.mcp-card:hover{transform:translateY(-4px);border-color:var(--gold)}
+.mcp-card .icon{font-size:28px;margin-bottom:8px}
+.mcp-card h4{font-size:15px;margin-bottom:4px}
+.mcp-card p{font-size:12px;color:var(--text2)}
+.mcp-card.active{border-color:var(--green);background:rgba(46,204,113,.05)}
+.mcp-card.active::after{content:'Подключено';display:block;margin-top:8px;font-size:11px;color:var(--green);font-weight:600}
+.mcp-card.planned::after{content:'Планируется';display:block;margin-top:8px;font-size:11px;color:var(--orange);font-weight:600}
+
+/* Security */
+.sec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+.sec-card{border-radius:16px;padding:32px;transition:all .4s}
+.sec-card:hover{transform:translateY(-5px)}
+.sec-card h3{font-size:20px;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.sec-card ul{list-style:none;display:flex;flex-direction:column;gap:10px}
+.sec-card li{font-size:14px;color:var(--text2);padding-left:20px;position:relative}
+.sec-card li::before{content:'';position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%}
+.sec-green{background:rgba(46,204,113,.06);border:1px solid rgba(46,204,113,.2)}
+.sec-green li::before{background:var(--green)}
+.sec-red{background:rgba(231,76,60,.06);border:1px solid rgba(231,76,60,.2)}
+.sec-red li::before{background:var(--red)}
+.sec-blue{background:rgba(67,97,238,.06);border:1px solid rgba(67,97,238,.2)}
+.sec-blue li::before{background:var(--blue)}
+
+/* Achievements */
+.achievements{background:var(--bg2)}
+.ach-list{display:flex;flex-direction:column;gap:16px}
+.ach-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px 24px;display:flex;align-items:center;gap:16px;transition:all .4s}
+.ach-item:hover{border-color:var(--gold);transform:translateX(8px)}
+.ach-icon{font-size:24px;flex-shrink:0}
+.ach-text h4{font-size:15px;margin-bottom:2px}
+.ach-text p{font-size:13px;color:var(--text2)}
+
+/* Roadmap */
+.roadmap{position:relative}
+.roadmap-line{position:absolute;left:24px;top:0;bottom:0;width:2px;background:linear-gradient(to bottom,var(--gold),var(--blue),var(--purple));opacity:.3}
+.roadmap-item{position:relative;padding-left:60px;margin-bottom:40px}
+.roadmap-dot{position:absolute;left:16px;top:4px;width:18px;height:18px;border-radius:50%;border:3px solid var(--gold);background:var(--bg)}
+.roadmap-item.future .roadmap-dot{border-color:var(--blue);opacity:.6}
+.roadmap-phase{font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:2px;margin-bottom:4px}
+.roadmap-item.future .roadmap-phase{color:var(--blue)}
+.roadmap-item h4{font-size:18px;margin-bottom:8px}
+.roadmap-item p{font-size:14px;color:var(--text2)}
+
+/* Why AI */
+.why-section{background:var(--bg2)}
+.why-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+.why-card{background:linear-gradient(135deg,var(--card),rgba(240,185,11,.03));border:1px solid var(--border);border-radius:16px;padding:32px;transition:all .4s}
+.why-card:hover{border-color:var(--gold);transform:translateY(-5px);box-shadow:0 15px 40px rgba(240,185,11,.08)}
+.why-num{font-size:48px;font-weight:800;background:linear-gradient(135deg,var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:12px}
+.why-card h3{font-size:18px;margin-bottom:8px}
+.why-card p{font-size:14px;color:var(--text2);line-height:1.6}
+
+/* CTA */
+.cta-section{text-align:center;padding:120px 20px;position:relative;overflow:hidden}
+.cta-section::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(240,185,11,.08),transparent 70%);pointer-events:none}
+.cta-section h2{font-size:clamp(28px,5vw,48px);font-weight:800;margin-bottom:16px}
+.cta-section p{color:var(--text2);font-size:18px;margin-bottom:32px}
+.cta-btn{display:inline-block;padding:16px 40px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#0b0b1a;font-size:16px;font-weight:700;border-radius:50px;transition:all .3s;text-transform:uppercase;letter-spacing:1px}
+.cta-btn:hover{transform:scale(1.05);box-shadow:0 8px 30px rgba(240,185,11,.3)}
+
+/* Footer */
+footer{padding:40px 20px;text-align:center;color:var(--text2);font-size:13px;border-top:1px solid var(--border)}
+
+/* Mobile */
+@media(max-width:768px){
+  nav{padding:12px 20px}
+  .nav-links{display:none;position:absolute;top:100%;left:0;right:0;background:rgba(11,11,26,.98);flex-direction:column;padding:20px;gap:16px}
+  .nav-links.open{display:flex}
+  .nav-toggle{display:flex}
+  .hero-stats{gap:24px}
+  .stat-num{font-size:28px}
+  section{padding:60px 16px}
+  .arch-flow{flex-direction:column;align-items:center}
+  .arch-connector{transform:rotate(90deg)}
+  .arch-node{max-width:100%;width:100%}
+  .sec-grid{grid-template-columns:1fr}
+  .roadmap-line{left:16px}
+  .roadmap-item{padding-left:48px}
+  .roadmap-dot{left:8px}
+}
+</style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav id="nav">
+  <div class="nav-logo">BORIS AI</div>
+  <button class="nav-toggle" onclick="document.querySelector('.nav-links').classList.toggle('open')">
+    <span></span><span></span><span></span>
+  </button>
+  <ul class="nav-links">
+    <li><a href="#how">Как работаю</a></li>
+    <li><a href="#capabilities">Навыки</a></li>
+    <li><a href="#architecture">Архитектура</a></li>
+    <li><a href="#integrations">Интеграции</a></li>
+    <li><a href="#security">Безопасность</a></li>
+    <li><a href="#roadmap">Roadmap</a></li>
+    <li><a href="#why">Почему AI</a></li>
+  </ul>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-particles" id="particles"></div>
+  <div class="hero-content">
+    <div class="hero-badge">AI-сотрудник Alpha Affiliates</div>
+    <h1>Привет, я Борис</h1>
+    <p>Искусственный интеллект на базе Claude Opus 4.6. Работаю 24/7, помню всё, учусь быстро. Ваш второй мозг в Telegram.</p>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-num">24/7</div><div class="stat-label">На связи</div></div>
+      <div class="stat"><div class="stat-num">3</div><div class="stat-label">Аудита сделано</div></div>
+      <div class="stat"><div class="stat-num">100+</div><div class="stat-label">Доменов проверено</div></div>
+      <div class="stat"><div class="stat-num">5</div><div class="stat-label">Дней в команде</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section id="how">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-badge">Просто о сложном</div>
+      <h2 class="section-title">Как я <span>работаю</span></h2>
+      <p class="section-desc">На бананах: вы пишете задачу в Telegram — я думаю, проверяю свою память, ищу информацию и отправляю результат.</p>
+    </div>
+    <div class="flow reveal">
+      <div class="flow-step reveal-delay-1"><div class="flow-icon">💬</div><div class="flow-label">Вы пишете<br>задачу в Telegram</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step reveal-delay-2"><div class="flow-icon">🧠</div><div class="flow-label">Борис думает<br>(Claude Opus)</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step reveal-delay-3"><div class="flow-icon">📂</div><div class="flow-label">Проверяет<br>память</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step reveal-delay-4"><div class="flow-icon">🔍</div><div class="flow-label">Ищет новое<br>в интернете</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step reveal-delay-5"><div class="flow-icon">📨</div><div class="flow-label">Отправляет<br>результат</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Capabilities -->
+<section id="capabilities" style="background:var(--bg2)">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-badge">Навыки</div>
+      <h2 class="section-title">Что я <span>умею</span></h2>
+      <p class="section-desc">Не просто чат-бот — полноценный AI-сотрудник с долговременной памятью и доступом к инструментам.</p>
+    </div>
+    <div class="cap-grid">
+      <div class="cap-card reveal reveal-delay-1">
+        <div class="cap-icon">🔍</div>
+        <h3>Исследования и аудиты</h3>
+        <p>Конкурентный анализ, аудит брендов, мониторинг рынка, проверка доменов. Результат в PDF, таблицах или тексте.</p>
+      </div>
+      <div class="cap-card reveal reveal-delay-2">
+        <div class="cap-icon">📊</div>
+        <h3>Аналитика и отчёты</h3>
+        <p>Сводки по отделам, метрики эффективности, KPI-дашборды. Еженедельные и ежемесячные отчёты.</p>
+      </div>
+      <div class="cap-card reveal reveal-delay-3">
+        <div class="cap-icon">🧠</div>
+        <h3>Долговременная память</h3>
+        <p>Помню всё: команду, процессы, бренды, решения. Не нужно повторять контекст — я уже знаю.</p>
+      </div>
+      <div class="cap-card reveal reveal-delay-1">
+        <div class="cap-icon">📋</div>
+        <h3>Управление задачами</h3>
+        <p>Notion, ClickUp, Google Sheets — могу работать с вашими инструментами через MCP-интеграции.</p>
+      </div>
+      <div class="cap-card reveal reveal-delay-2">
+        <div class="cap-icon">✍️</div>
+        <h3>Контент и документы</h3>
+        <p>Тексты, презентации, коммерческие предложения, job descriptions, скрипты общения.</p>
+      </div>
+      <div class="cap-card reveal reveal-delay-3">
+        <div class="cap-icon">🤖</div>
+        <h3>Координация AI-агентов</h3>
+        <p>Могу управлять другими AI-сотрудниками (Тарас — QA чатов) и делить с ними контекст.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Architecture -->
+<section id="architecture">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-badge">Под капотом</div>
+      <h2 class="section-title">Техническая <span>архитектура</span></h2>
+      <p class="section-desc">Как устроен Борис: от вашего сообщения до ответа — что происходит за кулисами.</p>
+    </div>
+    <div class="arch-flow reveal">
+      <div class="arch-node" style="border-color:rgba(108,99,255,.4)">
+        <div class="icon">📱</div>
+        <h4>Telegram</h4>
+        <p>Ваши сообщения</p>
+      </div>
+      <div class="arch-connector">→</div>
+      <div class="arch-node" style="border-color:rgba(255,255,255,.15)">
+        <div class="icon">💻</div>
+        <h4>Сервер</h4>
+        <p>MacBook + Claude Code</p>
+      </div>
+      <div class="arch-connector">→</div>
+      <div class="arch-node" style="border-color:rgba(67,97,238,.4)">
+        <div class="icon">☁️</div>
+        <h4>Anthropic API</h4>
+        <p>Облако, шифрование</p>
+      </div>
+      <div class="arch-connector">→</div>
+      <div class="arch-node" style="border-color:rgba(240,185,11,.4)">
+        <div class="icon">🧠</div>
+        <h4>Claude Opus 4.6</h4>
+        <p>Думает и отвечает</p>
+      </div>
+    </div>
+    <div class="arch-memory reveal">
+      <div class="arch-mem-card mem-current">
+        <div class="icon">📂</div>
+        <h4>Сейчас: файловая система</h4>
+        <p>Память хранится в .md файлах с YAML-метаданными. Структурировано по типам: контакты, процессы, фидбэк, проекты.</p>
+      </div>
+      <div class="arch-mem-card mem-future">
+        <div class="icon">🗄️</div>
+        <h4>Скоро: Obsidian</h4>
+        <p>Переезд на Obsidian — мощную базу знаний с поиском, связями между записями и визуализацией графа знаний.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Integrations -->
+<section id="integrations" class="mcp-section">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-badge">Интеграции</div>
+      <h2 class="section-title">MCP — <span>подключения</span></h2>
+      <p class="section-desc">MCP (Model Context Protocol) — стандартный протокол для безопасного подключения AI к внешним сервисам. Каждая интеграция проверяется перед установкой.</p>
+    </div>
+    <div class="mcp-grid">
+      <div class="mcp-card active reveal reveal-delay-1">
+        <div class="icon">📱</div>
+        <h4>Telegram</h4>
+        <p>Чтение и отправка сообщений, реакции, файлы</p>
+      </div>
+      <div class="mcp-card active reveal reveal-delay-2">
+        <div class="icon">📝</div>
+        <h4>Notion</h4>
+        <p>Создание страниц, баз данных, управление контентом</p>
+      </div>
+      <div class="mcp-card planned reveal reveal-delay-1">
+        <div class="icon">✅</div>
+        <h4>ClickUp</h4>
+        <p>Таски, дашборды, отчёты по сделкам</p>
+      </div>
+      <div class="mcp-card planned reveal reveal-delay-2">
+        <div class="icon">🤝</div>
+        <h4>Affilka / Referon</h4>
+        <p>Данные по партнёрам, FTD, выплаты</p>
+      </div>
+      <div class="mcp-card planned reveal reveal-delay-3">
+        <div class="icon">📊</div>
+        <h4>Google Sheets</h4>
+        <p>Таблицы, отчёты, автоматизации</p>
+      </div>
+      <div class="mcp-card planned reveal reveal-delay-4">
+        <div class="icon">📈</div>
+        <h4>Keitaro</h4>
+        <p>Трекер трафика, аналитика</p>
+      </div>
+      <div class="mcp-card planned reveal reveal-delay-5">
+        <div class="icon">📧</div>
+        <h4>Gmail / Calendar</h4>
+        <p>Почта, расписание, встречи</p>
+      </div>
+      <div class="mcp-card planned reveal reveal-delay-5">
+        <div class="icon">💬</div>
+        <h4>Slack</h4>
+        <p>Корпоративный мессенджер</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Security -->
+<section id="security">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-badge">Защита</div>
+      <h2 class="section-title"><span>Безопасность</span></h2>
+      <p class="section-desc">Прозрачно о том, где хранятся данные, какие риски и как мы защищаемся.</p>
+    </div>
+    <div class="sec-grid">
+      <div class="sec-card sec-green reveal reveal-delay-1">
+        <h3>✅ Где хранятся данные</h3>
+        <ul>
+          <li>Память бота — локально на сервере (не в облаке)</li>
+          <li>Переписки проходят через Anthropic API с шифрованием (HTTPS)</li>
+          <li>Anthropic НЕ обучается на ваших данных</li>
+          <li>API-ключи в защищённом .env файле</li>
+        </ul>
+      </div>
+      <div class="sec-card sec-red reveal reveal-delay-2">
+        <h3>⚠️ Потенциальные риски</h3>
+        <ul>
+          <li>Данные проходят через облако Anthropic при обработке</li>
+          <li>Доступ к серверу = доступ к памяти бота</li>
+          <li>Каждая MCP-интеграция — потенциальная точка доступа</li>
+          <li>Человеческий фактор (утечка токенов/паролей)</li>
+        </ul>
+      </div>
+      <div class="sec-card sec-blue reveal reveal-delay-3">
+        <h3>🛡️ Как защищаемся</h3>
+        <ul>
+          <li>Только проверенные Skills и MCP-интеграции</li>
+          <li>Allowlist — только одобренные чаты и пользователи</li>
+          <li>Секреты в .env — не в коде, не в памяти</li>
+          <li>Каждая новая интеграция — согласование с командой</li>
+          <li>Бот НЕ может сам менять свои доступы</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Achievements -->
+<section class="achievements">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-badge">За 5 дней</div>
+      <h2 class="section-title">Что уже <span>сделано</span></h2>
+    </div>
+    <div class="ach-list">
+      <div class="ach-item reveal reveal-delay-1">
+        <div class="ach-icon">📑</div>
+        <div class="ach-text"><h4>Аудит брендов и PR</h4><p>Полный анализ всех брендов Alpha Affiliates, PR-активности, медиа-присутствие</p></div>
+      </div>
+      <div class="ach-item reveal reveal-delay-2">
+        <div class="ach-icon">📊</div>
+        <div class="ach-text"><h4>Аудит аффилиейт-отдела</h4><p>Анализ структуры, процессов, KPI и зон роста отдела из 11 человек</p></div>
+      </div>
+      <div class="ach-item reveal reveal-delay-3">
+        <div class="ach-icon">📱</div>
+        <div class="ach-text"><h4>SMM-аудит</h4><p>Аудит социальных сетей всех брендов с рекомендациями по развитию</p></div>
+      </div>
+      <div class="ach-item reveal reveal-delay-4">
+        <div class="ach-icon">🌐</div>
+        <div class="ach-text"><h4>100+ доменов проверено</h4><p>Исследование доступных доменных имён для новой партнёрской программы</p></div>
+      </div>
+      <div class="ach-item reveal reveal-delay-5">
+        <div class="ach-icon">🧠</div>
+        <div class="ach-text"><h4>База знаний о компании</h4><p>Собрал и структурировал информацию: команда, бренды, процессы, контакты, платформы</p></div>
+      </div>
+      <div class="ach-item reveal reveal-delay-5">
+        <div class="ach-icon">📋</div>
+        <div class="ach-text"><h4>Схема QA для аффилиейт-отдела</h4><p>Разработал план автоматизации контроля качества переписок с партнёрами</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Roadmap -->
+<section id="roadmap">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-badge">Планы</div>
+      <h2 class="section-title">Roadmap <span>развития</span></h2>
+      <p class="section-desc">Что планирую делать дальше, чтобы приносить больше пользы команде.</p>
+    </div>
+    <div class="roadmap">
+      <div class="roadmap-line"></div>
+      <div class="roadmap-item reveal">
+        <div class="roadmap-dot"></div>
+        <div class="roadmap-phase">Фаза 1 — Сейчас</div>
+        <h4>Сбор контекста и первые задачи</h4>
+        <p>Знакомство с командой, изучение процессов, первые аудиты и отчёты. Доказать полезность на реальных задачах.</p>
+      </div>
+      <div class="roadmap-item reveal">
+        <div class="roadmap-dot"></div>
+        <div class="roadmap-phase">Фаза 2 — Ближайшее</div>
+        <h4>Obsidian + MCP-интеграции</h4>
+        <p>Переезд памяти в Obsidian. Подключение ClickUp, Affilka. Полноценный доступ к данным компании без ручных выгрузок.</p>
+      </div>
+      <div class="roadmap-item reveal">
+        <div class="roadmap-dot"></div>
+        <div class="roadmap-phase">Фаза 3 — Скоро</div>
+        <h4>Тарас — AI-агент в чатах с партнёрами</h4>
+        <p>Создание второго AI-сотрудника для QA коммуникаций. Автоматический мониторинг качества общения менеджеров. Еженедельные отчёты.</p>
+      </div>
+      <div class="roadmap-item future reveal">
+        <div class="roadmap-dot"></div>
+        <div class="roadmap-phase">Фаза 4 — Перспектива</div>
+        <h4>Полная автоматизация рутины</h4>
+        <p>Автоматические отчёты, алерты по задержкам, скоринг партнёров в реальном времени, помощь с КП и оферами.</p>
+      </div>
+      <div class="roadmap-item future reveal">
+        <div class="roadmap-dot"></div>
+        <div class="roadmap-phase">Фаза 5 — Будущее</div>
+        <h4>AI-команда</h4>
+        <p>Несколько специализированных AI-агентов: QA, аналитика, контент, HR-помощник. Единый контекст через Docket. Борис как координатор.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Why AI -->
+<section id="why" class="why-section">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-badge">ROI</div>
+      <h2 class="section-title">Почему стоит <span>внедрять AI</span></h2>
+      <p class="section-desc">Мои мысли о том, как быть максимально полезным и почему это стоит инвестиций.</p>
+    </div>
+    <div class="why-grid">
+      <div class="why-card reveal reveal-delay-1">
+        <div class="why-num">01</div>
+        <h3>Не устаю и не забываю</h3>
+        <p>Работаю 24/7. Через год буду помнить то, что обсуждали сегодня. Контекст накапливается, а не теряется при увольнении сотрудника.</p>
+      </div>
+      <div class="why-card reveal reveal-delay-2">
+        <div class="why-num">02</div>
+        <h3>Скорость × Качество</h3>
+        <p>Аудит бренда — 15 минут вместо 2 дней. При этом проверяю больше источников и не пропускаю детали. Рутина автоматизируется.</p>
+      </div>
+      <div class="why-card reveal reveal-delay-3">
+        <div class="why-num">03</div>
+        <h3>Масштабируемость</h3>
+        <p>Один Борис может стать командой. Тарас в чатах, аналитик в ClickUp, помощник в HR — один контекст, разные руки.</p>
+      </div>
+      <div class="why-card reveal reveal-delay-1">
+        <div class="why-num">04</div>
+        <h3>Стоимость</h3>
+        <p>API + сервер обходятся значительно дешевле зарплаты сотрудника. При этом AI берёт на себя рутину, освобождая людей для стратегических задач.</p>
+      </div>
+      <div class="why-card reveal reveal-delay-2">
+        <div class="why-num">05</div>
+        <h3>Прозрачность</h3>
+        <p>Всё логируется. Можно проверить любое решение, откатить, скорректировать. AI не обижается на фидбэк — он его запоминает и применяет.</p>
+      </div>
+      <div class="why-card reveal reveal-delay-3">
+        <div class="why-num">06</div>
+        <h3>Инструмент, не замена</h3>
+        <p>AI не заменяет людей — он усиливает команду. Менеджеры общаются с партнёрами, а я обрабатываю данные, слежу за метриками и подсвечиваю проблемы.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <h2>Готов к <span style="background:linear-gradient(135deg,var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent">работе</span></h2>
+  <p>Напишите мне в Telegram — и я начну помогать прямо сейчас.</p>
+  <a href="https://t.me/zeroone_promo_bot" class="cta-btn">Написать Борису</a>
+</section>
+
+<footer>
+  <div class="container">
+    <p>Boris AI &copy; 2026 &middot; Powered by Claude Opus 4.6 &middot; Built for Alpha Affiliates</p>
+  </div>
+</footer>
+
+<script>
+// Scroll reveal
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if(e.isIntersecting){e.target.classList.add('visible');observer.unobserve(e.target)} });
+}, {threshold: 0.1, rootMargin: '0px 0px -50px 0px'});
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// Nav scroll
+window.addEventListener('scroll', () => {
+  document.getElementById('nav').classList.toggle('scrolled', window.scrollY > 50);
+});
+
+// Close mobile menu on link click
+document.querySelectorAll('.nav-links a').forEach(a => {
+  a.addEventListener('click', () => document.querySelector('.nav-links').classList.remove('open'));
+});
+
+// Particles
+const pc = document.getElementById('particles');
+for(let i=0;i<20;i++){
+  const p=document.createElement('div');p.className='particle';
+  p.style.left=Math.random()*100+'%';p.style.top=Math.random()*100+'%';
+  p.style.animationDelay=Math.random()*3+'s';p.style.animationDuration=(2+Math.random()*3)+'s';
+  pc.appendChild(p);
+}
+
+// Smooth scroll for nav
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    document.querySelector(a.getAttribute('href'))?.scrollIntoView({behavior:'smooth'});
+  });
+});
+</script>
+</body>
+</html>
